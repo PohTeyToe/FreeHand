@@ -1151,6 +1151,8 @@
       "无法还原“$1”：此路径已有文件夹。未改动任何文件。",
     "The files could not be restored: The selected files changed. Review the latest changes and try again.":
       "无法还原：所选文件已更改，请查看最新改动后重试。",
+    "The files could not be restored: Files changed after the rewind. Check your editor's local history.":
+      "无法还原：回退后文件又发生了变化。请查看编辑器的本地历史记录。",
     "The list is too large to save.": "列表过大，无法保存。",
     "The message box": "输入框",
     "The model in use is always listed": "正在使用的模型始终会列出",

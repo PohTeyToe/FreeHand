@@ -1840,4 +1840,6 @@ export default {
   "Remove worktree?": "Удалить рабочее дерево?",
   "Remove skill?": "Удалить навык?",
   "restored": "Восстановлено",
+  "The files could not be restored: Files changed after the rewind. Check your editor's local history.":
+    "Не удалось восстановить файлы: после отката файлы изменились. Проверьте локальную историю в редакторе.",
 };

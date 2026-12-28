@@ -146,7 +146,8 @@ def test_undo_command_in_the_repl_restores_files_and_tells_the_model(tmp_path):
     assert any("the user undid the file changes" in t and "keep.txt" in t for t in notes)
 
 
-def test_undo_in_the_repl_asks_before_overwriting_an_edit_and_the_next_undo_puts_it_back(tmp_path):
+@pytest.mark.parametrize("edited", [False, True])
+def test_undo_in_the_repl_asks_before_overwriting_an_edit_and_the_next_undo_puts_it_back(tmp_path, edited):
     work = tmp_path / "project"
     work.mkdir()
     (work / "keep.txt").write_text("original\n")
@@ -166,17 +167,19 @@ def test_undo_in_the_repl_asks_before_overwriting_an_edit_and_the_next_undo_puts
         drv.send("\x1b[B\r")                                 # "No, keep my changes" first: down, Enter
         wait_until(lambda: "Undone: 1 file restored" in drv.out, what="the forced undo")
         assert (work / "keep.txt").read_text() == "original\n"
+        if edited:
+            (work / "keep.txt").write_text("newer edit\n")
         drv.send("/undo\r")
         time.sleep(0.6)                                      # the put-back question
         drv.send("\x1b[B\r")
-        wait_until(lambda: "Put back 1 file" in drv.out, what="the put-back")
+        wait_until(lambda: "Put back 1 file" in drv.out or "could not be restored" in drv.out, what="the put-back")
         drv.turn("what now?")
         drv.quit()
     finally:
         srv.close()
-    assert (work / "keep.txt").read_text() == "mine\n"
+    assert (work / "keep.txt").read_text() == ("newer edit\n" if edited else "mine\n")
     notes = developer_texts(srv.requests[2]["input"])
-    assert any("put back their own changes to these files: keep.txt" in t for t in notes)
+    assert any("put back their own changes to these files: keep.txt" in t for t in notes) == (not edited)
 
 
 def test_large_files_and_what_can_be_made_again_are_left_out_and_stay_out(tmp_path, monkeypatch):
@@ -384,7 +387,7 @@ def test_rewind_keeps_edits_to_other_files_when_the_turn_touched_a_name_git_read
     assert (work / "b.txt").read_text() == "b-human\n"
 
 
-def test_the_same_lines_changed_between_turns_stop_the_rewind_until_forced_and_can_be_put_back(tmp_path):
+def test_the_same_lines_changed_between_turns_stop_the_rewind_until_forced_and_can_be_put_back(tmp_path, monkeypatch):
     work, snaps, turn = turns(tmp_path, {"a.txt": "a0\n", "b.txt": "b0\n", "notes.txt": "n0\n"})
     c1 = turn("turn 1", {"a.txt": "a1-agent\n"})
     (work / "a.txt").write_text("a1-human\n")
@@ -400,10 +403,35 @@ def test_the_same_lines_changed_between_turns_stop_the_rewind_until_forced_and_c
 
     snaps.restore_to(c1, require_end=True, force=True)
     assert [(work / p).read_text() for p in ("a.txt", "b.txt", "notes.txt")] == ["a0\n", "b0\n", "n1-human\n"]
-    before, paths = snaps.overwritten
-    assert paths == ["a.txt"]
-    snaps.restore_paths(before, paths)
+    assert snaps.overwritten[1] == ["a.txt"]
+    commit = snaps._commit
+
+    def saved_meanwhile(label):
+        made = commit(label)
+        (work / "a.txt").write_text("newer\n")
+        return made
+    with monkeypatch.context() as m, pytest.raises(SnapshotError, match="changed after the rewind"):
+        m.setattr(snaps, "_commit", saved_meanwhile)
+        snaps.restore_selected(*snaps.overwritten)
+    assert (work / "a.txt").read_text() == "newer\n"
+    (work / "a.txt").write_text("a0\n")
+    snaps.restore_selected(*snaps.overwritten)
     assert (work / "a.txt").read_text() == "a1-human\n" and (work / "b.txt").read_text() == "b0\n"
+
+
+def test_a_file_rebuilt_over_an_empty_folder_can_be_put_back(tmp_path):
+    work, snaps, turn = turns(tmp_path, {"a.txt": "a\nb\n"})
+    c1 = turn("turn 1", {"a.txt": "a\nb\nc\nd\n"})
+    (work / "a.txt").write_text("b\nc\nd\n")
+    c2 = snaps.checkpoint("turn 2")
+    (work / "a.txt").unlink()
+    snaps.finish(c2, snaps.diff(c2, max_chars=0)["to"])
+    (work / "a.txt").mkdir()
+
+    snaps.restore_to(c1, require_end=True, force=True)
+    assert (work / "a.txt").read_text() == "b\n" and snaps.entries() == []
+    snaps.restore_selected(*snaps.overwritten)
+    assert not (work / "a.txt").exists()
 
 
 @pytest.mark.parametrize("failure", ["write", "replace"])

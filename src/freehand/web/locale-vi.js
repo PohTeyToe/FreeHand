@@ -1827,4 +1827,7 @@ export default {
   "Remove worktree?": "Xóa cây làm việc?",
   "Remove skill?": "Xóa kỹ năng?",
   "restored": "Đã khôi phục",
+  "The files could not be restored: Files changed after the rewind. Check your editor's local history.":
+    "Không thể khôi phục tệp: Tệp đã thay đổi sau khi quay lui. Hãy kiểm tra lịch sử cục bộ trong trình "
+      + "soạn thảo của bạn.",
 };

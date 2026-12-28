@@ -1848,4 +1848,7 @@ export default {
   "Remove worktree?": "Usunąć drzewo robocze?",
   "Remove skill?": "Usunąć umiejętność?",
   "restored": "Przywrócono",
+  "The files could not be restored: Files changed after the rewind. Check your editor's local history.":
+    "Nie udało się przywrócić plików: pliki zmieniły się po cofnięciu. Sprawdź lokalną historię w swoim "
+      + "edytorze.",
 };

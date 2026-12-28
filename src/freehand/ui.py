@@ -2480,15 +2480,16 @@ class Interactive:
 
     def put_back(self) -> bool:
         """After a forced rewind: offer the person's overwritten changes back. True when that was the undo."""
-        before, paths = self.snaps.overwritten or ("", [])
-        self.snaps.overwritten = None
+        before, paths, expected = self.snaps.overwritten or ("", [], {})
         listing = ", ".join(paths[:20]) + (f" and {len(paths) - 20} more" if len(paths) > 20 else "")
         if not paths or self.select(f"Put back your changes to {tui.fit(listing, 60)} that the rewind replaced?",
                                     [("No, undo the last turn instead", ""), ("Yes, put them back", "")],
                                     filterable=False) != 1:
+            self.snaps.overwritten = None
             return False
         try:
-            done = self.snaps.restore_paths(before, paths)
+            _, done = self.snaps.restore_selected(before, paths, expected=expected)
+            self.snaps.overwritten = None
         except SnapshotError as exc:
             self.say(f"The files could not be restored: {exc}", "err")
             return True

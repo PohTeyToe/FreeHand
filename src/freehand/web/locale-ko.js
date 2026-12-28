@@ -1666,4 +1666,6 @@ export default {
   "Remove worktree?": "작업 트리를 삭제할까요?",
   "Remove skill?": "스킬을 삭제할까요?",
   "restored": "복원됨",
+  "The files could not be restored: Files changed after the rewind. Check your editor's local history.":
+    "파일을 복원하지 못했습니다. 되감기 후 파일이 변경되었습니다. 편집기의 로컬 기록을 확인하세요.",
 };

@@ -512,6 +512,9 @@ def retained(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return entries[-MAX_CHECKPOINTS:]
 
 
+OnDisk = dict[str, "tuple[Any, ...] | None"]       # what is at each path; None when it can't be read
+
+
 class Snapshots(_Store):
     def __init__(self, session_dir: Path, workdir: Path) -> None:
         own = session_dir / "snapshots.git"          # a session from before the shared store keeps its own
@@ -519,7 +522,7 @@ class Snapshots(_Store):
         self.index = session_dir / "snapshots.json"
         self._consecutive_timeouts = 0
         self._left_out_at: dict[str, set[str]] = {}
-        self.overwritten: tuple[str, list[str]] | None = None   # (commit of the files before, paths) after force
+        self.overwritten: tuple[str, list[str], OnDisk] | None = None   # before, paths, what force left at them
 
     def entries(self) -> list[dict[str, Any]]:
         try:
@@ -921,7 +924,7 @@ class Snapshots(_Store):
     def restore_to(self, commit: str, require_end: bool = False, force: bool = False) -> list[tuple[str, str]]:
         """Rewind: take back the edits of the turns from *commit* on, which and the later checkpoints are dropped.
         A change someone else made to the same lines stops it (SnapshotConflict) unless *force*; the files as they
-        were are then in `overwritten` for restore_paths()."""
+        were are then in `overwritten` for restore_selected()."""
         with self._locked():
             entries = self.entries()
             at = self._checkpoint_index(commit, entries)
@@ -958,23 +961,49 @@ class Snapshots(_Store):
                 self._clear_dir(path)
         for args in plan:
             self._git(*args)
-        # The files as they were, should the person want back what the overwrite replaced.
-        self.overwritten = (now, conflicts) if conflicts else None
+        # The files as they were, should the person want back what the overwrite replaced, and what is there now.
+        self.overwritten = (now, conflicts, self._on_disk(conflicts)) if conflicts else None
         return changes
+
+    def _on_disk(self, paths: list[str]) -> OnDisk:
+        """What is at each of *paths* right now. A snapshot is too old to tell: files can be saved while it is taken."""
+        found: OnDisk = {}
+        for path in paths:
+            try:
+                target = safepath.check_within(self.workdir, self.workdir / path)
+                info = os.lstat(target)
+                if osutil.is_link(target):
+                    found[path] = ("link", os.readlink(target))
+                elif stat.S_ISREG(info.st_mode):
+                    digest = hashlib.sha256()
+                    with target.open("rb") as f:
+                        while chunk := f.read(65536):
+                            digest.update(chunk)
+                    found[path] = ("file", info.st_mode & 0o100, digest.digest())
+                else:
+                    found[path] = ("folder",)
+            except (FileNotFoundError, safepath.OutsideRoot):   # nothing, or a file or link where its folder was
+                found[path] = ("absent",)
+            except OSError:
+                found[path] = None
+        return found
 
     def restore_paths(self, commit: str, paths: list[str]) -> list[tuple[str, str]]:
         """Put back only *paths*, of the files that changed since *commit*; the checkpoint stays."""
         return self.restore_selected(commit, paths)[1]
 
-    def restore_selected(self, commit: str, paths: list[str], expected: str | None = None
+    def restore_selected(self, commit: str, paths: list[str], expected: str | OnDisk | None = None
                          ) -> tuple[str, list[tuple[str, str]]]:
         """Return the pre-restore snapshot too, so recovery can use exactly the version we checked."""
         wanted = set(paths)
         with self._locked():
             now = self._commit("before file restore")
-            if expected and self._tree(expected, paths) != self._tree(now, paths):
+            if isinstance(expected, str) and self._tree(expected, paths) != self._tree(now, paths):
                 raise SnapshotError("The selected files changed. Review the latest changes and try again.")
             changes = [c for c in self.changes_since(commit, now) if c[1] in wanted]
+            # Last, because someone can save a file while the snapshot above is taken.
+            if isinstance(expected, dict) and (None in expected.values() or expected != self._on_disk(paths)):
+                raise SnapshotError("Files changed after the rewind. Check your editor's local history.")
             return now, self._restore(commit, changes)
 
     def restore(self, commit: str) -> list[tuple[str, str]]:

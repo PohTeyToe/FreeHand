@@ -1606,4 +1606,6 @@ export default {
   "Remove worktree?": "移除工作樹？",
   "Remove skill?": "移除技能？",
   "restored": "已還原",
+  "The files could not be restored: Files changed after the rewind. Check your editor's local history.":
+    "無法還原：回退後檔案又有變更。請查看編輯器的本機歷程記錄。",
 };

@@ -1844,4 +1844,7 @@ export default {
   "Remove worktree?": "Видалити робоче дерево?",
   "Remove skill?": "Видалити навичку?",
   "restored": "Відновлено",
+  "The files could not be restored: Files changed after the rewind. Check your editor's local history.":
+    "Не вдалося відновити файли: після повернення файли змінилися. Перевірте локальну історію у своєму "
+      + "редакторі.",
 };

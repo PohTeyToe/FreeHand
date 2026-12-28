@@ -1845,4 +1845,7 @@ export default {
   "Remove worktree?": "Hapus pohon kerja?",
   "Remove skill?": "Hapus keterampilan?",
   "restored": "Dipulihkan",
+  "The files could not be restored: Files changed after the rewind. Check your editor's local history.":
+    "Berkas tidak dapat dipulihkan: Ada berkas yang berubah setelah diputar mundur. Periksa riwayat "
+      + "lokal di editor Anda.",
 };

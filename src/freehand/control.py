@@ -1274,14 +1274,13 @@ class Controller:
         self.idle()
         self.invalidate_suggestion()
         self._wait_snapshot()
-        expected = None
         if recovery is not None:
             if recovery not in self._file_reverts:
                 raise ControlError("This file recovery is no longer available.")
             before = recovery
             expected, paths = self._file_reverts[recovery]
         elif self.snaps.overwritten:
-            before, paths = self.snaps.overwritten
+            before, paths, expected = self.snaps.overwritten
         else:
             raise ControlError("There are no overwritten changes to put back.")
         try:

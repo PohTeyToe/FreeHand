@@ -132,6 +132,40 @@ def test_a_conflict_stops_the_rewind_until_forced_and_the_change_can_be_put_back
     assert 'put back their own changes to these files: changed.txt' in c.agent.notes[-1]
 
 
+@pytest.mark.parametrize('change', ['recreated', 'line-endings'])
+def test_put_back_after_a_forced_rewind_keeps_newer_edits(project, change):
+    c = conversation(project)
+    at = f'/api/sessions/{c.dir.name}'
+    existing, added = c.cwd / 'existing.txt', c.cwd / 'added.txt'
+    (c.cwd / '.gitattributes').write_bytes(b'* text=auto eol=lf\n')
+    existing.write_bytes(b'start\n')
+    commit = message(c, 'Edit one file and add another')
+    for path in (existing, added):
+        path.write_text('model\n')
+    finish(c, commit)
+    for path in (existing, added):
+        path.write_text('mine\n')
+    assert project.request(at + '/rewind', {'n': 0, 'what': 'both', 'force': True})[0] == 200
+    assert existing.read_text() == 'start\n' and not added.exists()
+
+    if change == 'recreated':
+        added.write_text('newer\n')
+    else:
+        existing.write_bytes(b'start\r\n')
+    status, data = project.request(at + '/put-back', {})
+    assert status == 409 and 'changed' in data['error'] and 'local history' in data['error']
+    if change == 'recreated':
+        assert existing.read_bytes() == b'start\n' and added.read_text() == 'newer\n'
+        added.rename(c.cwd / 'aside.txt')
+    else:
+        assert existing.read_bytes() == b'start\r\n' and not added.exists()
+        existing.write_bytes(b'start\n')
+    assert project.request(at + '/put-back', {})[0] == 200
+    assert existing.read_text() == added.read_text() == 'mine\n'
+    if change == 'recreated':
+        assert (c.cwd / 'aside.txt').read_text() == 'newer\n'
+
+
 def test_preview_reports_missing_unfinished_and_busy_checkpoints(project):
     c = conversation(project)
     commit = message(c, 'Change a file')

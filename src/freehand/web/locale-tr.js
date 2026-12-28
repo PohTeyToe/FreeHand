@@ -1831,4 +1831,6 @@ export default {
   "Remove worktree?": "Çalışma ağacı kaldırılsın mı?",
   "Remove skill?": "Beceri kaldırılsın mı?",
   "restored": "Geri yüklendi",
+  "The files could not be restored: Files changed after the rewind. Check your editor's local history.":
+    "Dosyalar geri yüklenemedi: Geri sarmadan sonra dosyalar değişti. Düzenleyicinizin yerel geçmişine bakın.",
 };

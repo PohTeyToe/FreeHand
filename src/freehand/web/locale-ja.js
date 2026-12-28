@@ -1662,4 +1662,6 @@ export default {
   "Remove worktree?": "ワークツリーを削除しますか？",
   "Remove skill?": "スキルを削除しますか？",
   "restored": "復元しました",
+  "The files could not be restored: Files changed after the rewind. Check your editor's local history.":
+    "ファイルを復元できませんでした。巻き戻した後にファイルが変更されています。エディターのローカル履歴を確認してください。",
 };

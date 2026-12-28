@@ -1875,4 +1875,7 @@ export default {
   "Remove worktree?": "Worktree entfernen?",
   "Remove skill?": "Skill entfernen?",
   "restored": "Wiederhergestellt",
+  "The files could not be restored: Files changed after the rewind. Check your editor's local history.":
+    "Die Dateien konnten nicht wiederhergestellt werden: Nach dem Zurückspulen wurden Dateien geändert. "
+      + "Prüfe den lokalen Verlauf deines Editors.",
 };

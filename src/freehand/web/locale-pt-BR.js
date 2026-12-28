@@ -1844,4 +1844,7 @@ export default {
   "Remove worktree?": "Remover a árvore de trabalho?",
   "Remove skill?": "Remover a habilidade?",
   "restored": "Restaurado",
+  "The files could not be restored: Files changed after the rewind. Check your editor's local history.":
+    "Não foi possível restaurar os arquivos: houve alterações nos arquivos depois de voltar no tempo. "
+      + "Verifique o histórico local do seu editor.",
 };

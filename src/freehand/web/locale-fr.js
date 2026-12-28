@@ -1893,4 +1893,7 @@ export default {
   "Remove worktree?": "Supprimer l’arbre de travail ?",
   "Remove skill?": "Supprimer la compétence ?",
   "restored": "Restauration effectuée",
+  "The files could not be restored: Files changed after the rewind. Check your editor's local history.":
+    "Impossible de restaurer les fichiers : des fichiers ont changé après le retour en arrière. "
+      + "Consultez l’historique local de votre éditeur.",
 };
